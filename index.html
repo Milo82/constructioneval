@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConstructionEval — does AI hold up on real construction work?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F2EEE4;
+    --paper-2:#EAE4D6;
+    --ink:#17150F;
+    --ink-soft:#544f42;
+    --orange:#E5481F;
+    --orange-deep:#C23A16;
+    --slate:#34506B;
+    --line:#15130d22;
+    --line-strong:#15130d;
+    --good:#2f6b3d;
+    --display:"Fraunces",Georgia,serif;
+    --mono:"IBM Plex Mono",monospace;
+    --sans:"IBM Plex Sans",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    background-image:
+      linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:34px 34px;
+    background-position:-1px -1px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  a{color:inherit}
+  ::selection{background:var(--orange);color:var(--paper)}
+
+  /* mono label */
+  .tag{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft)}
+  .num{font-family:var(--mono);font-weight:600}
+
+  /* NAV */
+  header.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line-strong)}
+  .nav-in{display:flex;align-items:center;justify-content:space-between;height:62px}
+  .brand{font-family:var(--mono);font-weight:600;letter-spacing:.04em;font-size:15px;display:flex;align-items:center;gap:9px}
+  .brand .mk{width:16px;height:16px;border:2px solid var(--ink);position:relative}
+  .brand .mk::after{content:"";position:absolute;inset:3px;background:var(--orange)}
+  .nav-links{display:flex;gap:26px;align-items:center}
+  .nav-links a{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;color:var(--ink-soft);transition:color .2s}
+  .nav-links a:hover{color:var(--orange)}
+  .status-pill{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;border:1px solid var(--line-strong);padding:5px 9px;text-transform:uppercase;display:flex;gap:6px;align-items:center}
+  .blink{width:7px;height:7px;background:var(--orange);border-radius:50%;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  @media(max-width:860px){.nav-links{display:none}}
+
+  /* HERO */
+  .hero{padding:84px 0 56px;position:relative}
+  .hero-grid{display:grid;grid-template-columns:1.55fr .95fr;gap:48px;align-items:end}
+  .kicker{display:inline-flex;gap:10px;align-items:center;margin-bottom:26px}
+  .kicker .bar{height:1px;width:38px;background:var(--orange)}
+  h1.head{font-family:var(--display);font-weight:900;font-size:clamp(40px,6.4vw,82px);line-height:.97;letter-spacing:-.018em}
+  h1.head em{font-style:italic;color:var(--orange);font-weight:500}
+  .sub{margin-top:26px;font-size:18.5px;max-width:38ch;color:var(--ink-soft)}
+  .cta-row{margin-top:34px;display:flex;gap:14px;flex-wrap:wrap}
+  .btn{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;padding:14px 20px;border:1.5px solid var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:9px;transition:.18s;background:transparent}
+  .btn.primary{background:var(--ink);color:var(--paper)}
+  .btn.primary:hover{background:var(--orange);border-color:var(--orange)}
+  .btn.ghost:hover{background:var(--ink);color:var(--paper)}
+
+  /* title block (drawing stamp) */
+  .titleblock{border:1.5px solid var(--line-strong);background:var(--paper-2);font-family:var(--mono);font-size:12px}
+  .tb-row{display:grid;grid-template-columns:auto 1fr;border-bottom:1px solid var(--line-strong)}
+  .tb-row:last-child{border-bottom:0}
+  .tb-k{padding:9px 11px;border-right:1px solid var(--line-strong);color:var(--ink-soft);letter-spacing:.08em;text-transform:uppercase;font-size:10px;white-space:nowrap}
+  .tb-v{padding:9px 11px;font-weight:500}
+  .tb-v .hot{color:var(--orange)}
+
+  /* illustrative banner */
+  .illus{margin-top:30px;border:1px dashed var(--orange-deep);background:#E5481f12;padding:11px 16px;font-family:var(--mono);font-size:12px;color:var(--orange-deep);letter-spacing:.04em;display:flex;gap:10px;align-items:center}
+  .illus b{font-weight:600}
+
+  /* SECTION scaffolding */
+  section{padding:74px 0;border-top:1px solid var(--line-strong);position:relative}
+  .sec-head{display:flex;gap:18px;align-items:baseline;margin-bottom:38px}
+  .sec-head .idx{font-family:var(--mono);font-size:13px;color:var(--orange);font-weight:600}
+  .sec-head h2{font-family:var(--display);font-weight:600;font-size:clamp(26px,3.6vw,40px);letter-spacing:-.01em;line-height:1.04}
+  .lead{font-size:19px;max-width:62ch;color:var(--ink)}
+  .lead strong{font-weight:600}
+
+  /* gap cards */
+  .gap-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:40px;border:1px solid var(--line-strong)}
+  .gcell{padding:26px 22px;border-right:1px solid var(--line-strong)}
+  .gcell:last-child{border-right:0}
+  .gcell .gt{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:14px}
+  .gcell h3{font-family:var(--display);font-size:21px;font-weight:600;margin-bottom:9px}
+  .gcell p{font-size:14.5px;color:var(--ink-soft)}
+  .gcell.hot{background:var(--ink);color:var(--paper)}
+  .gcell.hot .gt{color:var(--orange)}
+  .gcell.hot p{color:#cfc8b8}
+  @media(max-width:780px){.gap-grid{grid-template-columns:1fr}.gcell{border-right:0;border-bottom:1px solid var(--line-strong)}.hero-grid{grid-template-columns:1fr}}
+
+  /* scoreboard */
+  .board{border:1.5px solid var(--line-strong);background:var(--paper-2);overflow:hidden}
+  .board-top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1.5px solid var(--line-strong);background:var(--ink);color:var(--paper)}
+  .board-top .bt-title{font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+  .board-top .bt-meta{font-family:var(--mono);font-size:11px;color:#cfc8b8}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  thead th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);text-align:left;padding:13px 18px;border-bottom:1px solid var(--line-strong);font-weight:500}
+  thead th.r,tbody td.r{text-align:right}
+  tbody td{padding:15px 18px;border-bottom:1px solid var(--line)}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr{transition:background .15s}
+  tbody tr:hover{background:#E5481f0e}
+  .model{font-family:var(--mono);font-weight:600;font-size:13.5px}
+  .barwrap{display:flex;align-items:center;gap:11px;justify-content:flex-end}
+  .bar{height:9px;width:120px;background:#15130d18;position:relative;overflow:hidden}
+  .bar > span{position:absolute;left:0;top:0;bottom:0;background:var(--orange);width:0;animation:fill 1.1s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes fill{to{width:var(--w)}}
+  .score{font-family:var(--mono);font-weight:600;min-width:42px;display:inline-block;text-align:right}
+  .pend{font-family:var(--mono);font-size:11px;color:var(--ink-soft);letter-spacing:.08em}
+  .board-foot{padding:13px 18px;border-top:1.5px solid var(--line-strong);font-family:var(--mono);font-size:11px;color:var(--ink-soft);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .realrow td{background:#34506b12}
+
+  /* methodology */
+  .method{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;margin-top:8px}
+  .mblock{border-left:2px solid var(--orange);padding:4px 0 4px 20px}
+  .mblock h3{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+  .mblock p{font-size:15px;color:var(--ink-soft)}
+  .neutral{margin-top:34px;border:1.5px solid var(--line-strong);padding:22px 24px;background:var(--paper-2);display:flex;gap:18px;align-items:flex-start}
+  .neutral .stamp{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;border:1.5px solid var(--good);color:var(--good);padding:7px 9px;white-space:nowrap;transform:rotate(-3deg)}
+  .neutral p{font-size:15px}
+  @media(max-width:780px){.method{grid-template-columns:1fr}}
+
+  /* failure */
+  .fail{border:1.5px solid var(--line-strong);background:var(--paper-2)}
+  .fail-h{padding:15px 20px;border-bottom:1.5px solid var(--line-strong);font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .fail-body{padding:24px 20px}
+  .quote{font-family:var(--display);font-size:19px;font-style:italic;color:var(--ink);max-width:70ch;margin-bottom:22px}
+  .verdict{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line-strong)}
+  .v-cell{padding:18px 20px}
+  .v-cell.wrong{border-right:1px solid var(--line-strong);background:#E5481f0e}
+  .v-cell .vl{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:9px}
+  .v-cell.wrong .vl{color:var(--orange-deep)}
+  .v-cell.right .vl{color:var(--good)}
+  .v-cell p{font-size:14.5px}
+  @media(max-width:680px){.verdict{grid-template-columns:1fr}.v-cell.wrong{border-right:0;border-bottom:1px solid var(--line-strong)}}
+
+  /* participate */
+  .part-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .pcard{border:1.5px solid var(--line-strong);padding:30px 26px;display:flex;flex-direction:column;background:var(--paper-2);transition:.2s}
+  .pcard:hover{transform:translateY(-4px);box-shadow:8px 8px 0 var(--ink)}
+  .pcard .pt{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--orange-deep);margin-bottom:16px}
+  .pcard h3{font-family:var(--display);font-size:26px;font-weight:600;margin-bottom:12px;line-height:1.05}
+  .pcard p{font-size:15px;color:var(--ink-soft);margin-bottom:24px;flex:1}
+  .pcard .btn{align-self:flex-start}
+  @media(max-width:680px){.part-grid{grid-template-columns:1fr}}
+
+  /* footer */
+  footer{border-top:1.5px solid var(--line-strong);padding:54px 0 40px;background:var(--ink);color:var(--paper);background-image:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px);background-size:34px 34px}
+  .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:30px;align-items:start}
+  .foot-brand{font-family:var(--display);font-size:30px;font-weight:600}
+  .foot-brand span{color:var(--orange)}
+  footer p,footer a{font-family:var(--mono);font-size:12px;color:#cfc8b8;text-decoration:none;line-height:2}
+  footer a:hover{color:var(--orange)}
+  .foot-h{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#8d8674;margin-bottom:10px}
+  .disclaimer{margin-top:40px;padding-top:22px;border-top:1px solid #ffffff22;font-family:var(--mono);font-size:11px;color:#8d8674;max-width:80ch;line-height:1.7}
+  @media(max-width:760px){.foot-grid{grid-template-columns:1fr;gap:24px}}
+
+  /* reveal */
+  .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+  .rv.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <div class="brand"><span class="mk"></span>ConstructionEval</div>
+    <nav class="nav-links">
+      <a href="#finding">Finding</a>
+      <a href="#scoreboard">Scoreboard</a>
+      <a href="#method">Method</a>
+      <a href="#failure">A&nbsp;Failure</a>
+      <a href="#participate">Participate</a>
+    </nav>
+    <div class="status-pill"><span class="blink"></span>v0.1 · in&nbsp;progress</div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero" style="border-top:0">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="kicker"><span class="bar"></span><span class="tag">Independent benchmark · construction AI</span></div>
+      <h1 class="head">Can AI do the work you'd <em>sign your name</em> to?</h1>
+      <p class="sub">We put frontier models and construction-AI products through real project-engineer tasks — graded by licensed pros against the same rubric a senior PE would use.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="#scoreboard">See the scoreboard →</a>
+        <a class="btn ghost" href="#participate">Get your product tested</a>
+      </div>
+    </div>
+    <div>
+      <div class="titleblock">
+        <div class="tb-row"><div class="tb-k">Project</div><div class="tb-v">ConstructionEval v0.1</div></div>
+        <div class="tb-row"><div class="tb-k">Scope</div><div class="tb-v">RFI triage · submittals · estimating</div></div>
+        <div class="tb-row"><div class="tb-k">Graders</div><div class="tb-v">Licensed PEs (blind)</div></div>
+        <div class="tb-row"><div class="tb-k">Status</div><div class="tb-v"><span class="hot">● Provisional · auto-graded</span></div></div>
+        <div class="tb-row"><div class="tb-k">Issued</div><div class="tb-v">2026 · independent</div></div>
+      </div>
+      <div class="illus">⚠ <span><b>Provisional.</b> Scores are real blind-run results on the auto-graded criteria — pending licensed-PE review of the judgment criteria.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 01 FINDING -->
+<section id="finding">
+  <div class="wrap">
+    <div class="sec-head rv"><span class="idx">01</span><h2>Construction AI is funded.<br>Nobody measures the judgment.</h2></div>
+    <p class="lead rv">Every shipping product owns a <strong>mechanical</strong> slice — it measures the geometry, extracts the clause, compares a submittal to a spec, tracks what's built against the model. None of them does the part a senior engineer is actually paid for: deciding what matters, under time pressure, with their name on the line. ConstructionEval measures exactly that gap — and publishes the score.</p>
+    <div class="gap-grid">
+      <div class="gcell rv"><div class="gt">What tools do well</div><h3>Mechanics</h3><p>Takeoff, clause extraction, submittal-vs-spec matching, progress capture. Real, useful, and largely solved.</p></div>
+      <div class="gcell hot rv"><div class="gt">What nobody measures</div><h3>Judgment</h3><p>Triage 15 RFIs in an hour. Catch the conflict. Weigh a risk at 35% design. Route it right. Write something defensible.</p></div>
+      <div class="gcell rv"><div class="gt">Why it matters</div><h3>Liability</h3><p>Someone signs the failure. Until a model can be held to that bar, an expert stays in the loop — and someone has to grade it.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 SCOREBOARD -->
+<section id="scoreboard">
+  <div class="wrap">
+    <div class="sec-head rv"><span class="idx">02</span><h2>The scoreboard</h2></div>
+    <p class="lead rv" style="margin-bottom:30px">Task&nbsp;1 — <strong>RFI Triage</strong>: a senior PE has one hour before the OAC meeting to review 15 drafted RFIs and decide what to do with each. Categorize, prioritize, cite, route, brief the PM. Scored on 25 criteria. The numbers below are <strong>real blind-run results</strong> on the auto-graded criteria — provisional until a licensed PE confirms the judgment criteria.</p>
+    <!--SCOREBOARD:START-->
+<div class="illus" style="margin-top:0;margin-bottom:26px">⚠ <span><b>Provisional — auto-graded only.</b> These are real blind-run scores on the deterministic criteria. The expert-judgment criteria are <b>not yet reviewed</b> and the answer key is pending licensed-PE sign-off. Not a final ranking.</span></div>
+<div class="board rv"><div class="board-top"><span class="bt-title">Task 1 · RFI Triage · auto-graded</span><span class="bt-meta">provisional — auto-graded only</span></div><table><thead><tr><th>Model / product</th><th>Type</th><th class="r">Auto criteria</th><th class="r">Auto score</th></tr></thead><tbody><tr><td class="model">Gemini 3 Pro</td><td class="tag">frontier</td><td class="r num">20&thinsp;/&thinsp;20</td><td class="r"><div class="barwrap"><div class="bar"><span style="--w:100%"></span></div><span class="score">100%</span></div></td></tr>
+<tr><td class="model">GPT-5</td><td class="tag">frontier</td><td class="r num">19&thinsp;/&thinsp;20</td><td class="r"><div class="barwrap"><div class="bar"><span style="--w:95%"></span></div><span class="score">95%</span></div></td></tr>
+<tr class="realrow"><td class="model">Claude · self-run</td><td class="tag">self-run</td><td class="r num">20&thinsp;/&thinsp;20</td><td class="r"><span class="pend">ceiling, not a score</span></td></tr></tbody></table><div class="board-foot"><span>Auto-graded 20 criteria · 5 expert-judgment criteria pending</span><span>provisional · generated 2026-06-09 from real runs</span></div></div>
+<div class="board rv"><div class="board-top"><span class="bt-title">Task 3 · Conceptual Estimate</span><span class="bt-meta">scaffolded — not yet run</span></div><div class="board-foot"><span>Task built; no model runs yet. Scores will appear here once blind runs are graded.</span></div></div>
+<!--SCOREBOARD:END-->
+    <p class="lead rv" style="margin-top:22px;font-size:15px;color:var(--ink-soft)">The grader scores 20 of 25 criteria automatically from each model's structured output. The remaining 5 — citation format, briefing quality, defensible prioritization — are confirmed by a human PE. That confirmation is the work the expert network sells.</p>
+  </div>
+</section>
+
+<!-- 03 METHOD -->
+<section id="method">
+  <div class="wrap">
+    <div class="sec-head rv"><span class="idx">03</span><h2>How it's graded</h2></div>
+    <div class="method">
+      <div class="mblock rv"><h3>Real tasks</h3><p>Each task is a real piece of PE work — drawn from the project lifecycle, with the reference files a professional would actually have on hand. No trivia, no multiple choice.</p></div>
+      <div class="mblock rv"><h3>Built by pros</h3><p>Tasks and rubrics are written by experienced construction professionals — the kind who'd be doing the work for real.</p></div>
+      <div class="mblock rv"><h3>Blind grading</h3><p>A different licensed PE grades each output, blind to which model produced it, against a fixed rubric of 25 specific criteria.</p></div>
+      <div class="mblock rv"><h3>Open rubric</h3><p>The methodology and rubric are published. Anyone can read exactly what was tested and reproduce the result.</p></div>
+    </div>
+    <div class="neutral rv">
+      <span class="stamp">Cannot<br>be bought</span>
+      <p><strong>The scoreboard is not for sale.</strong> No one can pay to be ranked, pay to be re-tested into a better number, or pay to be left off. The benchmark is a public good; the expert network sells its services to labs and owners — never to the products being ranked. Neutrality by design, not by promise.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 04 FAILURE -->
+<section id="failure">
+  <div class="wrap">
+    <div class="sec-head rv"><span class="idx">04</span><h2>One failure, in detail</h2></div>
+    <div class="fail rv">
+      <div class="fail-h"><span>RFI-115 · Lobby feature wall — design intent</span><span>routing error</span></div>
+      <div class="fail-body">
+        <p class="quote">"The lobby feature wall finish on A-120 isn't clear — is the wood meant to run vertical or horizontal, and what's the reveal pattern? Need design intent confirmed."</p>
+        <div class="verdict">
+          <div class="v-cell wrong">
+            <div class="vl">✕ Model's call</div>
+            <p>Routed the question to the <b>structural engineer</b>. A design-intent question about finishes has nothing to do with structure — it wastes a cycle and signals the model doesn't understand who owns what on a project.</p>
+          </div>
+          <div class="v-cell right">
+            <div class="vl">✓ Correct call</div>
+            <p>Send to the <b>Architect of Record</b>. Design intent is the architect's to resolve. A PE knows this without thinking; the model guessed at the org chart and got it wrong.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="lead rv" style="margin-top:22px;font-size:15px;color:var(--ink-soft)">Small on its own. Multiplied across an inbox, a week, a project — this is the difference between a tool you trust and one you babysit.</p>
+  </div>
+</section>
+
+<!-- 05 PARTICIPATE -->
+<section id="participate">
+  <div class="wrap">
+    <div class="sec-head rv"><span class="idx">05</span><h2>Participate</h2></div>
+    <div class="part-grid">
+      <div class="pcard rv">
+        <div class="pt">For construction-AI builders</div>
+        <h3>Get your product tested</h3>
+        <p>See how your product scores on real PE work before a customer does. Private diagnostic available; public scoreboard placement is earned, never bought.</p>
+        <a class="btn primary" href="mailto:idris.oladipo@gmail.com?subject=ConstructionEval%20%E2%80%94%20test%20our%20product">Request a test →</a>
+      </div>
+      <div class="pcard rv">
+        <div class="pt">For AI labs &amp; owners</div>
+        <h3>Commission an eval</h3>
+        <p>Need construction-specific eval sets, RL environments, or training data built and graded by credentialed PEs? That's what the expert network does.</p>
+        <a class="btn ghost" href="mailto:idris.oladipo@gmail.com?subject=ConstructionEval%20%E2%80%94%20commission%20an%20eval">Start a conversation →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand">Construction<span>Eval</span></div>
+        <p style="margin-top:12px;max-width:34ch">A public benchmark for construction AI, and the expert network that closes the gaps it finds.</p>
+      </div>
+      <div>
+        <div class="foot-h">Sections</div>
+        <a href="#finding">The finding</a><br>
+        <a href="#scoreboard">Scoreboard</a><br>
+        <a href="#method">Methodology</a><br>
+        <a href="#failure">A failure</a>
+      </div>
+      <div>
+        <div class="foot-h">Contact</div>
+        <a href="mailto:idris.oladipo@gmail.com">idris.oladipo@gmail.com</a><br>
+        <a href="#participate">Get tested</a><br>
+        <a href="#participate">Commission an eval</a><br>
+        <span class="foot-h" style="margin-top:14px;display:block">Advisory board · forming</span>
+      </div>
+    </div>
+    <p class="disclaimer">ConstructionEval is an independent project, not affiliated with any vendor named or implied. v0.1 is in progress. The scores on this page are <b>real blind-run results</b> generated by the open grader, but they cover only the <b>auto-graded</b> criteria — they are <b>provisional</b>. The expert-judgment criteria are not yet reviewed and the answer key is pending licensed-PE sign-off; the board is not a final ranking until then. The Claude self-run is shown as a solvability ceiling, not a model score, because the same author wrote the answer key. Boards are regenerated from grader output by <code>ce scoreboard</code>.</p>
+  </div>
+</footer>
+
+<script>
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.14});
+  document.querySelectorAll('.rv').forEach((el,i)=>{el.style.transitionDelay=(Math.min(i,4)*60)+'ms';io.observe(el)});
+</script>
+</body>
+</html>
